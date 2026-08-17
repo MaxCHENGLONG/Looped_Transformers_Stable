@@ -1,0 +1,1612 @@
+                                         Multistability of Self-Attention Dynamics in
+                                                         Transformers
+                                                                                Claudio Altaﬁni∗
+                                                                              November 17, 2025
+
+
+
+
+arXiv:2511.11553v1 [cs.LG] 14 Nov 2025
+                                                                                      Abstract
+                                                     In machine learning, a self-attention dynamics is a continuous-time multiagent-
+                                                 like model of the attention mechanisms of transformers. In this paper we show that
+                                                 such dynamics is related to a multiagent version of the Oja ﬂow, a dynamical system
+                                                 that computes the principal eigenvector of a matrix corresponding for transformers
+                                                 to the value matrix. We classify the equilibria of the “single-head” self-attention
+                                                 system into four classes: consensus, bipartite consensus, clustering and polygonal
+                                                 equilibria. Multiple asymptotically stable equilibria from the ﬁrst three classes
+                                                 often coexist in the self-attention dynamics. Interestingly, equilibria from the ﬁrst
+                                                 two classes are always aligned with the eigenvectors of the value matrix, often but
+                                                 not exclusively with the principal eigenvector.
+
+
+                                         1       Introduction
+                                         Less than a decade since their introduction [27], transformer architectures have become
+                                         the de facto standard algorithm for many problems in machine learning and are widely
+                                         adopted in various ﬁelds, such as natural language processing, computer vision and speech
+                                         processing [13, 28, 12]. At the core of a transformer is a so-called self-attention mech-
+                                         anism, a set of operations performed on vectorial representations of the “tokens” i.e.,
+                                         elementary units of the objects under analysis (words for large language models (LLM),
+                                         images patches in computer vision, etc.). These operations involve three matrices called
+                                         query (Q), key (K) and value (V ) matrices, two of which, Q and K, are involved in
+                                         an inner product, which, exponentiated and normalized by a partition function, yields a
+                                         softmax function depending on the tokens. Such softmax function is the celebrated atten-
+                                         tion mechanism, and expresses how much attention a token i is giving to another token
+                                         j, relative to the ensemble of all tokens. The attention coeﬃcients provide the weight
+                                         in the weighted sum of the product of the tokens by the value matrix V , hence forming
+                                         a “self-attention” mechanism. This is the core of a transformer layer, which receives as
+                                             C. Altaﬁni is with the Division of Automatic Control, Dept. of Electrical Engineering, Linköping
+                                             ∗
+
+                                         University, SE-58183, Linköping, Sweden. email: claudio.altafini@liu.se. Work supported in
+                                         part by the Swedish Research Council (grant n. 2024-04772) and by the ELLIIT framework program at
+                                         Linköping University.
+
+
+                                                                                          1
+input the tokens and gives as output “transformed” tokens. To avoid a collapsing or
+exploding token norm due to these operations, the output is then normalized. Other
+operations (which we do not consider here) are typically present, like for instance multi-
+ple such mechanisms act simultaneously to form a “multi-head” attention, or the output
+just described is passed through a feedforward neural network. Overall this mechanism
+constitutes a layer of the transformer: multiple identical layers are concatenated to form
+what is normally referred to as a transformer.
+    As is often the case in machine learning, the mathematical understanding of a new
+approach (“why it works”) lags behind its practical use, and transformer are no exception
+[26]. However, given the incredible importance in everyday life that transformer-based
+applications like LLM are acquiring, investigating and understanding their behavior from
+a rational perspective appears an important and compelling issue.
+    One possible approach to investigating the behavior of transformers was provided
+recently in a series of papers [6, 21, 14, 7, 8, 11, 29]. The basic idea of these papers
+is to treat the repeated application of identical layers typical of a transformer as the
+unfolding in time of a dynamical system whose states are the tokens being modiﬁed
+by each transformer layer. Rather than dealing with a discrete-time dynamical system
+(as the setting would immediately suggest), [7, 8] opt for passing to a continuous-time
+description, which is more amenable to mathematical analysis and easier to characterize.
+The resulting ODE model corresponds to a transformer with an inﬁnite number of layers,
+which is clearly an idealization (in practical implementations, a transformer may have
+tens or hundreds of layers). An interesting perspective that is suggested in [7, 8] is that
+such ODE can be seen as a multiagent dynamical system, in which each agent (called a
+“particle” in [7, 8]) is a token, and its update law depends on all the other tokens/agents.
+The resulting dynamics is nonlinear due to the attention mechanism, and evolves on a
+unit sphere because of the normalization operation.
+    Multiagent systems on spheres have been studied extensively in the control commu-
+nity [3, 16, 25, 33, 34], in particular for what concerns colletive phenomena like consensus
+(all agents converge to the same point in the unit sphere) and more complex, yet re-
+lated, behaviors like bipartite consensus (when some agents converge to a common point
+and some other to the antipodal point [3, 33]) which appear naturally because of the
+compact nature of the ambient manifold. These collective behaviors are highly relevant
+for transformers: it has in fact been observed repeatedly that transformers indeed tend
+to be subject to rank-collapse phenomena [4, 18] (also sometimes referred to as token-
+uniformity or over-smoothing [17, 23, 24, 32, 5]) which appear essentially when the tokens
+become equal or cluster into groups of equal tokens. Indeed in [7, 8] consensus is one
+of the main behaviors shown to occur for this continuous-time model of self-attention
+dynamics. A similar result is reported in [1] (paper which is closest to ours in terms of
+mathematical approach).
+    The scope of this paper is to make a thorough analysis of the asymptotic behavior
+of the continous-time self-attention dynamics model of [7, 8] using tools from dynamical
+systems and control. In order to do so we establish a connection with another well-know
+model on the sphere, which, following [19, 20, 9, 30, 31], we call the Oja ﬂow, but which is
+also related to the continuous-time Rayleigh quotient ﬂow [9] and to the continuous-time
+power method, see eq. (3) of [15]. This is a much simpler dynamical system whose main
+feature is that it converges to the principal eigenvector of a matrix which in our setting
+
+
+                                             2
+corresponds to the value matrix V . In fact, Oja ﬂows are at the basis of algorithms that
+are used to compute the eigenvectors of a matrix, and have long been used for this scope
+as an alternative to power methods e.g. in principal component analysis [10, 22]. The
+Oja ﬂow is insightful but far too simple to use for the self-attention dynamics. However a
+multiagent version of Oja ﬂow, which we develop in the paper, is much more similar, and
+in fact it corresponds to the self-attention dynamics without the attention coeﬃcients.
+Similarly to the Oja ﬂow, the multiagent Oja ﬂow discovers the principal eigenvector of
+the value matrix V , i.e., all agents converge to a consensus equilibrium which is aligned
+with the principal eigenvector of V . In addition, the consensus and bipartite consensus
+points aligned with the other eigenvectors of V are also equilibria, but always unstable.
+It can be shown explicitly that the multiagent Oja ﬂow generically converges to consensus
+at the principal eigenvector of V .
+    The self-attention dynamics is obtained inserting an attention matrix in the multia-
+gent Oja ﬂow, and corresponds to replacing a constant average coupling among the agents
+(equal for all agents) with a weighted average coupling, which is varying from agent to
+agent and over time. Even restricting to time-invariant Q, K and V , and to symmetric
+V , the asymptotic behavior changes signiﬁcantly w.r.t. the multiagent Oja ﬂow: while
+consensus at the principal eigenvector still remains a locally asymptotically stable equi-
+librium point, other locally asymptotically stable equilibria normally emerge, rendering
+the typical self-attention dynamics multistable. Most of the new attractors correspond to
+bipartite consensus equilibria, aligned with the principal eigenvector or with some other
+eigenvector of V , even though sometimes other locally stable equilibria, which we call
+clustering equilibria, may emerge. The name derives from the (numerical) observation
+that, just like consensus and bipartite consensus, even these extra equilibria are typically
+in the form of clusters of tokens, i.e., multiple tokens end-up in the same point on the
+sphere. All these equilibria correspond to low-rank attention matrices: rank-1 (uniform)
+for consensus, rank-2 for a bipartite consensus, and typically low rank also for the clus-
+tering equilibria. The complete classiﬁcation of equilibria of the self-attention dynamics
+includes also the so-called polygonal equilibria [3], which are however always unstable.
+Bipartite consensus and clustering equilibria are not mentioned in papers like [1, 2], which
+focus only on consensus. While the stability properties of the consensus and bipartite
+consensus equilibria can be studied analytically through the Lyapunov indirect method,
+as we do in this paper, for the more complex clustering equilibria an analytical treatment
+seems still out of reach.
+    While convergence towards a consensus-type of equilibrium is known both experimen-
+tally and theoretically, the observation that convergence typically occurs towards one of
+the eigenvectors of the value matrix does not seem to appear in the literature1 . Often the
+consensus or bipartite consensus aligns with the principal eigenvector of V , as in a multi-
+agent Oja ﬂow, but alignment with other eigenvectors of V can also occur, in particular
+with the one corresponding to the least (i.e., most negative) eigenvalue. This asymptotic
+behavior can be considered a form of nonlinear Perron-Frobenius property, and it might
+provide insight into the interpretation of a transformer, potentially veriﬁable on real data
+with pretrained transformer matrices.
+   1
+    With the exception of [1], where asymptotic stability to a consensus aligned with the principal
+eigenvector of V is shown, but only for an autoregressive model, i.e., a model with a triangular attention
+matrix.
+
+
+                                                    3
+Notation Boldface letters denote vectors, lower case greek and roman letter scalars,
+and upper case letters matrices. The eigenvalues of a matrix A are denoted µi [A], except
+for the value matrix V , whose eigenvalues are denoted λi . The inner product is indicated
+h·, ·i, while A  0 means positive semideﬁnite (psd). The expression x k y means y = γx
+for some scalar γ, while x ∦ y means no such γ exists. Finally, 1 is the vector of all 1.
+
+
+2     Model formulation
+Consider n tokens represented as unit length vectors xi ∈ Sd−1 ⊂ Rd , i = 1, . . . , n. Denote
+Q, K ∈ Rm×d the query and key matrices (for simplicity and without loss of generality
+we hereafter assume m = d) and V ∈ Rd×d the value matrix.
+   Following [8], an ODE model for a single-head self-attention mechanism on n tokens
+can be formulated as follows
+                                           n
+                                           X     ehQxi ,Kxj i
+                     ẋi = (I − xi xTi )       Pn hQx ,Kx i V xj
+                                                ℓ=1 e
+                                                         i    ℓ
+                                           j=1
+                                            n                                             (1)
+                                            X
+                         = (I − xi xTi )V         Aij (x)xj ,   i = 1, . . . , n
+                                            j=1
+
+
+where for the terms of (1) we have the following interpretation:
+
+    • Pi = (I − xi xTi ) is the projection onto Txi Sd−1 , the tangent space of Sd−1 at xi .
+      This guarantees that kxi (t)k = 1 for all t, i.e., that the ﬂow of (1) evolves on the
+      unit sphere Sd−1 . In fact, for any y ∈ Sd−1 , Pi y = (I − xi xTi )y = y − hxi , yixi is
+      always normal to xi , and xTi ẋi = 0. The projection models the layer normalization
+      present on each layer of the transformer.
+                    hQxi ,Kxj i
+    • Aij (x) = Pne ehQxi ,Kxℓ i is the attention that the token xi gives to the token xj ,
+                  ℓ=1
+      computed through a softmax function (x is the stack of x1 , . . . , xn vectors). Aij (x)
+      is a nonnegative scalar. The attention matrix is then A(x) = [Aij (x)] and it is a
+      row stochastic matrix, i.e., A(x)1 = 1.
+
+    • In the model (1) time corresponds to the layer index, hence a self-attention model
+      in continuous-time can be interpreted as a “continuum of layers”. The asymptotic
+      value of the ODE, xi (∞), corresponds to the output of a transformer with an
+      inﬁnite number of layers.
+
+    The model (1) represents each token xi as an “agent” (it is called a “particle” in [8])
+                                                                                     T
+evolving on the sphere Sd−1 . The total state space is given by x = xT1 . . . xTn ∈
+(Sd−1 )n . Since the ﬂow of (1) lies on the compact manifold (Sd−1 )n , the vector ﬁeld is
+Lipschitz, so forward existence, uniqueness and boundedness for all t follow automatically.
+    The model (1) corresponds to an example of collective dynamics on the sphere similar
+to those investigated in e.g. [3, 16, 33, 34]: the evolution occurs on a product of unit
+spheres and it is driven by the interaction with the other agents. The diﬀerence with
+these other models of collective dynamics on the sphere is that in (1) the attention matrix
+
+
+                                                   4
+A(x) provides the “interaction graph”. It is typically fully connected and time-varying,
+since it depends on x.
+    We are interested in studying the dynamical behavior of (1), and in particular in
+investigating its equilibria and their stability properties. To do so, we exploit the fact
+that the model (1) has some similarities with the so-called Oja ﬂow, reviewed in next
+Section, and especially with a multiagent version of Oja ﬂow, investigated in Section 4.
+
+
+3     Oja ﬂow
+In its simplest formulation, the Oja ﬂow [19, 20, 9] is the following dynamical system
+
+                             ẋ = (I − xxT )V x,       x ∈ Sd−1 .                          (2)
+
+Assume that V is symmetric of eigenvalues λ1 > λ2 ≥ . . . ≥ λd , with λ1 simple, and
+v1 , . . . , vd the associated eigenvectors, normalized s.t. kvk k = 1. The dynamical behavior
+                                                                                         T
+of (2) is summarized in the next lemma. Consider the Rayleigh quotient R(x) = xkxkV 2x ,
+which on the unit sphere reduces to the quadratic form R(x) = xT V x. R(x) can be used
+to construct a Lyapunov function for (2).
+
+Lemma 1 All eigenvectors vk of V (more precisely, the values ±vk , kvk k = 1) are
+equilibria of (2). The function W (x) = 21 (λ1 − R(x)) is a Lyapunov function for (2) and
+guarantees that (2) converges to the principal eigenvector ±v1 of V for almost all initial
+conditions x(0) ∈ Sd−1 , while all other ±vk , k = 2, . . . , d, are unstable.
+Proof. From λd = xT λd x ≤ R(x) ≤ xT λ1 x = λ1 , R(x) is upper bounded by λ1 on
+Sd−1 , hence W (x) ≥ 0 and W (x) = 0 only when x = ±v1 , since λ1 > λk k = 2, . . . , d.
+Diﬀerentiating, we have
+
+                              Ẇ (x) = −xT V 2 x + (xT V x)2
+                                                                                           (3)
+                                     = −k(I − xxT )V xk2 ≤ 0
+
+with Ẇ (x) = 0 iﬀ x = ±vk where vk is an eigenvector of V . Also, from (3), Ẇ (x) = 0
+iﬀ (I − xxT )V x = 0 i.e., V x is collinear with x, which guarantees that the eigenvectors
+vk of V (more precisely, on the sphere, the values ±vk with kvk k = 1) are the equilibria
+of (2). From LaSalle invariance principle, the only trajectories in the level surfaces of
+W (x) are the eigenvectors vk of V , which guarantees that (3) converges to ±vk for some
+k = 1, . . . , d.
+    To show convergence to the principal eigenvector v1 of V let us consider the lin-
+earization of (2) at vk . Let x = vk + u with u a small increment s.t. uT vk = 0 (so
+that the linearization indeed lies in Tvk Sd−1 , the tangent plane to the unit sphere at vk ).
+Computing the linearization, we get
+
+                                      u̇ = (V − λk I)u.                                     (4)
+                                             P
+Expressing u in the eigenbasis of V , u = dj=1 ηj vj , then for j 6= k, we can project (4)
+along vj getting the scalar ODE η̇j = (λj − λk )ηj . If k 6= 1, then for one of the projections
+it must be j = 1. Since λ1 is a strictly dominant eigenvalue, it is always λ1 − λk > 0, i.e.,
+
+                                              5
+each linearization of vk 6= v1 is unstable. Only when vk = v1 it is λj − λ1 < 0 for all j,
+meaning that the linearization at v1 is locally asymptotically stable. Hence (2) converges
+(almost always) to ±v1 i.e. to the principal eigenvector of the matrix V .
+   Notice that, while convergence of ±v1 is generic, also the other eigenvalues vk ,
+k = 2, . . . , d, have stable submanifolds of various sizes, always strictly smaller than the
+ambient manifold Sd−1 (and hence of measure 0).
+
+
+4      Multiagent Oja ﬂow
+In this section we propose an extension of the Oja ﬂow in the style of multiagent systems.
+It corresponds essentially to the self-attention system (1) without the attention matrix.
+Consider n vectors xi ∈ Sd−1 obeying the coupled ODEs:
+                                             n
+                              1         T
+                                            X
+                         ẋi = (I − xi xi )     V xj ,       i = 1, . . . , n.                  (5)
+                              n             j=1
+
+The key diﬀerence w.r.t. the Oja ﬂow (2) is that in the right hand side of the ODEs
+                                                                                P the
+action of a single agent is replaced by the mean of the n agents m = m(x) = n1 nj=1 xj .
+    We make the following assumption which holds throughout the rest of the paper.
+
+Assumption 1 The value matrix V ∈ Rd×d is symmetric, of eigenvalues λ1 > λ2 ≥
+. . . ≥ λd with λ1 > 0 simple and positive.
+Let v1 , . . . , vd be the associated eigenvectors, normalized s.t. kvk k = 1.
+
+4.1     Equilibria
+Let us begin by expressing the notion of consensus and bipartite consensus for multiagent
+systems on the sphere that will be used in this paper. The points x1 , . . . , xn ∈ Sd−1 are
+said to be in a consensus state if xi = xj = vk ∀ i, j = 1, . . . , n and for some k = 1, . . . , d.
+They are said to be in a bipartite consensus state if xi = ±xj = ±vk ∀ i, j = 1, . . . , n and
+for some k = 1, . . . , d.
+
+Remark 1 W.r.t. the literature, [1, 33, 34], we expressly require a consensus or bipartite
+consensus point to be aligned with one of the eigenvectors of V . This choice will be useful
+when we treat the self-attention dynamics in Section 5.
+                            P
+   Let y = V m(x) = n1 V nj=1 xj ∈ Rd be the total inﬂuence of all agents on agent i
+(which is the same for all agents).
+
+Lemma 2 The system (5) has the following classes of equilibria:
+
+    1. consensus: xi = vk ∀ i, and k = 1, . . . , d;
+
+    2. bipartite consensus: xi = ±vk ∀ i and k = 1, . . . , d;
+                                              P
+    3. polygonal equilibria: {xi ∈ Sd−1 s.t. V nj=1 xj = 0}.
+
+
+                                                 6
+Proof. The proof follows the reasoning of [3]. Using y, (5) becomes
+
+                            ẋi = (I − xi xTi )y = y − xi hxi , yi,                       (6)
+
+and an equilibrium is a point x ∈ (Sd−1 )n in which y is collinear with xi ∀ i = 1, . . . , n,
+or in which y vanishes. This can happen in 3 cases:
+  1. y = γi xi , for some scalar γi > 0 (consensus);
+
+  2. y = −γi xi , for some scalar γi > 0 (bipartite consensus);
+
+  3. y = 0 (polygonal equilibria).
+In fact, in the ﬁrst two cases, (6) becomes ẋi = ±γi (xi − xi xTi xi ) = 0, since xTi xi = 1.
+The third case follows trivially from (6). To show that consensus must be an eigenvector
+of V , observe that at this equilibrium point the total inﬂuence y can be written as
+y = V xi , since xi = xj . From the expression above, it is also y = γi xi . Putting together
+these two expressions of y: V xi = γi xi , i.e., xi is an eigenvector of V and γi one of its
+eigenvalues. The argument for bipartite consensus is identical.
+
+    For a given vk there are 2n possible consensus or bipartite consensus points. These
+are always paired by a global symmetry w.r.t. the origin, i.e., if xi = vk ∀ i is a consensus
+point, its antipodal point xi = −vk ∀ i is also a consensus point, and similarly for the
+bipartite consensus equilibria.
+    The name polygonal equilibria [3] is due to the observation that zj = V xj must sum
+to 0, hence they must correspond to the vertices of a spherical polygon, see also [16].
+Notice that while the collinear equilibria (consensus and bipartite consensus) are isolated
+points in (Sd−1 )n , polygonal equilibria form instead a set. The set is of zero measure in
+(Sd−1 )n , as it is determined by
+                                Palgebraic constraints. When V is invertible, the polygonal
+                                  n
+equilibria are the manifold { j=1 xj = 0} ∩ (Sd−1 )n .
+
+4.2    Stability analysis
+The following theorem summarizes the stability and convergence properties of the mul-
+tiagent Oja system (5).
+
+Theorem 1 For the system (5), under Assumption 1, the consensus equilibrium at the
+principal eigenvector v1 of V is asymptotically stable, while the other consensus equilibria
+vk , k = 2, . . . , d, the bipartite consensus equilibria and the polygonal equilibria are all
+unstable. The trajectories of (5) converge to v1 for almost all initial conditions xi (0) ∈
+(Sd−1 )n .
+     To prove this theorem we need a series of preliminary lemmas. P   We start by computing
+the Jacobian linearization of (5). Denote fi (x) = n1 (I − xi xTi ) nj=1 V xj and f (x) =
+                      T
+  f1 (x)T . . . fn (x)T the (nd)-dimensional vector ﬁeld associated to the stacked state
+                         T
+vector x = xT1 . . . xTn ∈ (Sd−1 )n .
+                                                    h        i
+                                              (x)      i (x)
+Lemma 3 The Jacobian of (5), F (x) = ∂f∂x         = ∂f∂x  h
+                                                               has the following components:
+
+                                              7
+   • diagonal terms:
+                                                   n
+                     ∂fi (x)   1          T
+                                                  X                        
+                             =    (I − xi xi )V −     xTi V xj I + xi xTj V ,
+                      ∂xi      n                  j=1
+
+
+                           i (x)
+   • oﬀ-diagonal terms: ∂f∂x  h
+                                 = n1 (I − xi xTi )V , h 6= i.
+
+Proof. For the diagonal terms direct calculations give
+                                        n                          n      
+                   ∂fi (x)    1 ∂ X                ∂       T
+                                                                  X
+                           =        V        xj −       V xi xi V       xj
+                    ∂xi       n ∂xi     j=1
+                                                    ∂xi            j=1
+                                         n                    n        
+                            1        T
+                                        X
+                                                         T
+                                                               X
+                                                                      T
+                         =     V − xi V      xj I − xi xi V +       xj V     .
+                            n            j=1                   j=1
+
+
+For the oﬀ-diagonal terms, instead we have
+                                                             n
+                                ∂fi (x)  1         T     ∂ X
+                                        = (I − xi xi )V         xj .
+                                 ∂xh     n              ∂xh j=1
+
+
+    The linearization can be used to determine the local stability character of the equilibria
+of (5).
+
+Lemma 4 The consensus point xi = v1 ∀ i is locally asymptotically stable for (5), while
+the remaining consensus equilibria xi = vk ∀ i, with k = 2, . . . , d, are all unstable. At a
+consensus equilibrium vk , the eigenvalues of F (vk ) are
+
+  1. −2λk of multiplicity n,
+
+  2. λh − λk , for h = 1, . . . , k − 1, k + 1, . . . , d,
+
+  3. −λk of multiplicity nd − n − d + 1.
+
+The bipartite consensus and polygonal equilibria are all unstable.
+Proof. To prove this lemma, we follow the same procedure of Lemma 10 of [33]. Re-
+markably, our system (5) and the (diﬀerent) system in [33] share the same eigenvectors
+even though they have diﬀerent eigenvalues. Notice ﬁrst that, when computed in an
+eigenvector vk , the Jacobian of (5) can be compactly expressed using tensor products as
+
+                                ∂f (x)
+                    F (vk ) =
+                                 ∂x xi =vk
+                                                                                          (7)
+                      1                                             
+                     = 11T ⊗ I − vk vkT V − I ⊗ vkT V vk I + vk vkT V .
+                      n
+The ﬁrst term represents a factor present in all entries of F , while the second one is
+present only on the diagonal. For F (vk ) there are 3 classes of eigenvectors:
+
+                                                    8
+  1. The ﬁrst class is given by pℓ = [ 0| .{z
+                                            . . 0} vkT 0| .{z
+                                                            . . 0} ]T . There are n such eigenvectors,
+                                             ℓ−1               n−ℓ
+      and they are obviously all orthogonal to each other. Since
+                              (I − vk vkT )V vk = λk (vk − vk vkT vk ) = 0,
+      and
+                          (vkT V vk I + vk vkT V )vk = λk (vkT vk vk + vk vkT vk )
+                                                     = 2λk vk ,
+      it is
+                                 F (vk )pℓ = −2λk pℓ ,            ℓ = 1, . . . , n,
+              ℓ
+     i.e., p is an eigenvector of F (vk ) of eigenvalue −2λk .
+                                                                    T
+  2. The second class of eigenvectors is given by q h = vhT . . . vhT , where vh is an
+     eigenvector of V associated to λh with h 6= k, so that vkT vh = 0. There are d − 1
+     such q h vectors. Computing
+                            (I − vk vkT )V vh = λh (vh − vk vkT vh ) = λh vh
+                          (vkT V vk I + vk vkT V )vh = λk vkT vk vh + λh vk vkT vh
+                                                     = λk vh ,
+      hence
+                    F (vk )q h = (λh − λk )q h , h = 1, . . . , k − 1, k + 1, . . . , d.
+  3. The remaining nd − n − d + 1 eigenvectors are assembled by considering vectors
+                                             T
+     r = (z 1 )T (z 2 )T . . . (z n )T s.t. vkT z i = 0 and vhT z i = 0 for all i = 1, . . . , n and
+     all h = 1, . . . , k − 1, k + 1, . . . , d. Since the number of such constraints is d − 1 + n,
+     there exist
+             Pnnd −        n − d + 1 such vectors r. Notice that the z i can always be chosen
+     so that i=1 z i = 0. Computing
+                             (I − vk vkT )V z i = V z i − λk vk vkT z i = V z i
+                          (vkT V vk I + vk vkT V )z i = λk vkT vk z i + λk vk vkT zi
+                                                         = λk z i ,
+      hence                                        P                    
+                                                            i          1
+                                                V       i z    − λ k z
+                                                           ..           
+                               F (vk )r =                   .            = −λk r.
+                                                    P     i
+                                                V   iz        − λk z n
+      Therefore the eigenvalue −λk has multiplicity nd − n − d + 1 for F (vk ).
+When k > 1, then at least one of the eigenvalues of the second class is λ1 − λk > 0,
+hence the equilibrium vk is unstable. When k = 1, as by assumption λ1 > 0 and λ1 > λk
+for all k = 2, . . . , d, all eigenvalues of F (v1 ) are negative, meaning that v1 is locally
+asymptotically stable for (5).
+    Consider now a bipartite consensus point xi = ±vk . Assume that n1 agents are equal
+to vk and n2 = n − n1 agent to −vk . Denote V1 and V2 the associated sets of indices.
+In the Jacobian matrix F (x) computed at such bipartite consensus we have now the
+following cases:
+
+                                                    9
+   • if i ∈ V1 and h = i:
+                                   1                 n1 − n2 T
+                   [F (vk )]ih =     (I − vk vkT ) −        (vk V vk I + vk vkT V )
+                                   n                    n
+
+   • if i ∈ V2 and h = i:
+                                   1                 n1 − n2 T
+                   [F (vk )]ih =     (I − vk vkT ) +        (vk V vk I + vk vkT V )
+                                   n                    n
+
+   • if h 6= i
+                                                         1
+                                       [F (vk )]ih =       (I − vk vkT )
+                                                         n
+    i.e., some of the diagonal terms switch sign. In compact form, assuming that the ﬁrst
+n1 indices are in V1 and the remaining n2 in V2 ,
+                              1 T                         n1 − n2
+                   F (vk ) =     11 ⊗ I − vk vkT V −               ·
+                              n                                n           
+                                . . 1} −1
+                    · diag[1| .{z         . . − 1}] ⊗ vkT V vk I + vk vkT V .
+                                       | .{z
+                            n1 times    n2 times
+
+Computing eigenvalues in the ﬁrst of the three classes mentioned above, we have
+                                  (
+                               ℓ     − 2(n1n−n2 ) λk pℓ if k ∈ V1
+                       F (vk )p = 2(n1 −n2 )
+                                         n
+                                              λk p ℓ    if k ∈ V2 .
+
+Regardless of the sign of λk and of the cardinality of the V1 /V2 partition, the bipartite
+consensus point is always unstable, since both ± 2(n1n−n2 ) λk are eigenvalues.
+                                                                         T
+    Consider now aPpolygonal equilibrium point x = s = sT1 . . . sTn ∈ (Sd−1 )n where
+s is s.t. y = n1 V nj=1 sj = 0. Let us compute the linearization of (5) at s, obtained
+perturbing s with a perturbation x = s + u belonging to the tangent space Tsi Sd−1 of
+each agent: if u = [u1 . . . un ], it is sTi ui = 0, i = 1, . . . , n and
+                                                         n
+                          1                         T
+                                                       X
+                    u̇i =   I − (si + ui )(si + ui ) V      (sj + uj )
+                          n                             j=1
+                                         n                    n
+                         1         T
+                                      X                 T
+                                                            X
+                       ≈   I − si si V      sj + I − si si V     uj
+                         n              j=1                  j=1
+                                      | {z }
+                                              =0
+                                                   n
+                                                   X
+                        − (ui sTi + si uTi ) V           sj +h.o.t.
+                                                   j=1
+                                              | {z }
+                                                   =0
+
+Recall that V has always at least one positive eigenvalue λ1 > 0. We can always choose
+u s.t. each uj has a nonzero component in the direction of the associated eigenvector v1 :
+
+
+
+                                                   10
+                                                     Pd      j          j                   Pd    i
+expanding in the eigenbasis of V , uj =                 k=1 ηk vk with η1 6= 0.   If si =    k=1 ζk vk , and
+using orthogonality,
+                          X
+                    u̇i =   η̇ki vk
+                             k
+                                                       XX                 
+                            1     X
+                                        i
+                                             X
+                                                   i T                  j
+                          =     I−     ζk vk     ζℓ vℓ V              ηk vk
+                            n                                 j
+                                    k         ℓ                   k
+                                                                         
+                            1      X
+                                        i
+                                             X
+                                                   i T
+                                                          X    X     j
+                          =     I−     ζk vk     ζℓ vℓ             ηk λk vk
+                            n       k         ℓ           j     k
+                              
+                            1 X j            X         X          X j
+                                                  i          i
+                          =      η λk vk −      ζk vk      ζ ℓ λℓ      ηℓ
+                            n j,k k          k          ℓ          j
+
+
+or, projecting along v1 ,
+
+                                    1
+                                        X
+                                            j
+                                                      X        X j
+                                                    i     i
+                             η̇1i =        η1 λ1 − ζ1   ζ ℓ λℓ  ηℓ .
+                                    n        j                         j
+                                                              ℓ
+
+To conclude the argument, it is enough to show that instability occurs along a speciﬁc
+u. One such direction is u that perturbs s only along the ﬁrst eigenvector v1 for each
+i = 1, . . . , n, i.e., for all i, η1i 6= 0 and ηki = 0 for k = 2, . . . , d. In this case in fact we get
+                                                 1             X j
+                                    η̇1i =         1 − (ζ1i )2 λ1   η1 ,
+                                                 n                j
+
+                                                                         T
+or, in vector form (collecting only the η1i components, η1 = η11 . . . η1n ),
+
+                                                   λ1        
+                                        η̇1 =         I − Ψ21 11T η1
+                                                   n
+where Ψ1 = diag(ζ11 , . . . , ζ1n). The matrix 11T is a rank-1 matrix of eigenvalues 1 and 0,
+while |ζ1i | < 1 because s is not an eigenvector of V , hence I − Ψ21 ≻ 0. Since λ1 > 0,
+the matrix λn1 (I − Ψ21 ) 11T has at least one positive eigenvalue, hence s is an unstable
+equilibrium for (5).
+    Finally, the following lemma shows that a Lyapunov stability argument can be set up
+for (5).
+                                            P           P        
+Lemma 5 The function W (x) = 12 λ1 − n1 nj=1 xTj V nj=1 xj is a Lyapunov function
+for (5) and guarantees that (5) converges to one of the equilibria determined in Lemma 2.
+                                      P
+Proof. Consider m = m(x) = n1 nj=1 xj and y = V m. Diﬀerentiating W (x) =
+
+
+
+
+                                                        11
+                  
+1
+2
+    λ1 − n1 mT V m gives
+                                      n
+                                1 T X
+                      Ẇ (x) = − m V     (I − xi xTi )V m
+                                n    i=1
+                                                  n
+                                n          1     X
+                             = − mT V V m + mT V     xi xTi V m
+                                n          n     i=1
+                                             n
+                                    T  1 TX
+                             = −y y + y         xi xTi y
+                                       n    i=1
+                                               " n        #
+                                       1        X
+                             ≤ −kyk2 + µmax         xi xTi kyk2
+                                       n        i=1
+                                    n
+                             = −1 +      kyk2 = 0
+                                     n
+                                              T
+where we have used
+                 Pn that Teach psd matrix xi xi  I since
+                                                      Pnit projects
+                                                                    onto the direction xi ,
+                                                                 T
+andPhence 0  i=1 xi xi  nI, from which 0 ≤ µk          i=1 xi xi  ≤ n for all eigenvalues
+of ni=1 xi xTi .
+    Since the state space is compact, trajectories exist for all t and have limit points.
+Hence LaSalle’s invariance principle applies. In particular, trajectories converge to the
+largest invariant set contained in
+
+                            L = {x ∈ (Sd−1 )n s. t. Ẇ (x) = 0}
+                                                   Xn
+                              = {y s. t. nkyk2 =       (xTi y)2 }.
+                                                      i=1
+
+
+For the system (5), xP  ∈ L when y = 0 or, from the calculations above for Ẇ , when
+                           n        T
+equality holds in µmax P   i=1 xi xi   ≤ n, i.e., when all xi are collinear: xi = ±v for some
+                             n
+v. In fact, in this case, i=1 xi xTi = nvv T . If v = vk for some k = 1, . . . , d, then we
+have an invariant point. If instead v 6= vk , k = 1, . . . , d (i.e., the consensus point is not
+an equilibrium), then it is ẋi |xi =v = (I − vv T )V v = ẋj |xj =v 6= 0, for all i, j, and the
+dynamics become n identical copies of the Oja ﬂow (2). From Lemma 1, all these n copies
+converge to ±vk for some k (almost always to ±v1 ). Summarizing, the largest invariant
+set in L is given by the set of equilibria of (5), hence all trajectories of (5) converge to
+one of the equilibria in L computed in Lemma 2.
+Proof of Theorem 1. From Lemma 5 all trajectories converge to one of the equilibria
+computed in Lemma 2. Lemma 4 says that only the consensus point v1 corresponding
+to the principal eigenvalue of V is locally asymptotically stable, while all other equilibria
+are unstable. Since all trajectories of (5) have a limit point, generically such limit point
+must be v1 .
+
+Remark 2 Even though all equilibria except one (or one pair, if one counts also the
+antipodal point) are unstable, they typically have a basin of attraction associated to a
+stable submanifold. These stable submanifolds are however necessarily of measure 0 in
+(Sd−1 )n , and hence so must be the basins of attraction of the unstable equilibria.
+
+                                              12
+5      Self-Attention dynamics
+The self-attention system (1) diﬀers from (5) in the fact
+                                                       Pn that in the right hand side of
+                                                     1
+the ODEs, the average of the states of the n agents, n j=1 xj , is replaced by a weighted
+                 P
+average m = n1 nj=1 Aij (x)xj , with (state-dependent) weights given by the attention
+coeﬃcients.
+
+5.1     Equilibria
+Apart from the three classes of equilibria already obtained for the multiagent Oja ﬂow, in
+the self-attention dynamics we have an extra class,
+                                                 Pndue to the fact that the total inﬂuence
+on agent i of all other agents yi = yi (x) = V j=1 Aij (x)xj now diﬀers from agent to
+agent.
+
+Lemma 6 The system (1) has the following classes of equilibria
+
+    1. consensus: xi = vk ∀ i, and k = 1, . . . , d;
+
+    2. bipartite consensus: xi = ±vk ∀ i and k = 1, . . . , d;
+                                               P
+    3. polygonal equilibria: {xi ∈ Sd−1 s.t. V nj=1 Aij (x)xj = 0}, i = 1, . . . , n;
+                                                       P
+    4. clustering equilibria: {xi ∈ Sd−1 s.t. γi xi = V nj=1 Aij (x)xj } for some scalars γi ,
+       i = 1, . . . , n, k = 1, . . . , d.
+
+Proof. For the ﬁrst threeP   cases, the proof is identical to that of Lemma 2, provided
+that y is replaced by yi = nj=1 Aij (x)V xj . Concerning the clustering equilibria, these
+correspond to yi ∈ ker(I −xi xTi ), or, equivalently, yi aligned with xi , i = 1, . . . , n but not
+necessarily aligned with an eigenvector vk , i.e., yi = γi xi for some scalar γi , but possibly
+yi ∦ vk ∀ k.
+
+Remark 3 Clustering equilibria own their name to the fact that typically multiple agents
+are found at the same value. In particular we say that x1 , . . . , xn are at an m-clustering
+equilibrium point if xi ∈ {w1 , . . . , wm } with 1 ≤ m ≤ n, i.e., if x1 , . . . , xn cluster at the
+m vectors w1 , . . . , wm . Notice that some wi can be eigenvectors of V .
+
+Remark 4 A clustering equilibrium can be a consensus, i.e, xi = xj for all i, j, but with
+xi which is not aligned with any eigenvector of V , i.e., xi ∦ vk ∀ k. We refer to these as
+1-clustering, while the “consensus” characterization is reserved for the case xi k vk . A
+2-clustering instead typically is s.t. xi ∈ {w1 , w2 } ∀ i, with w1 6= −w2 .
+
+Proposition 1 The system (1) has clustering equilibria iﬀ ∃ scalars γ1 , . . . , γn s.t. the
+matrix (In ⊗ Id − (Γ ⊗ Id )(A(x) ⊗ Id )(In ⊗ V )) is singular, where Γ = diag(γ1 , . . . , γn ).
+                                                                              P
+Proof. In vector form, the clustering equilibrium condition xi = γi V nj=1 Aij (x)xj
+becomes x = (Γ ⊗ Id )(A(x) ⊗ Id )(In ⊗ V )x, where xT = [xT1 . . . xTn ]. Rewriting it as
+(In ⊗Id −(Γ⊗Id)(A(x)⊗Id )(In ⊗V ))x = 0, the algebraic equation has nontrivial solutions
+if and only if the matrix (In ⊗ Id − (Γ ⊗ Id )(A(x) ⊗ Id )(In ⊗ V )) is singular.
+
+
+                                                13
+Remark 5 From the proof of Proposition 1, it follows that if x1 , . . . , xn form an m-
+clustering equilibrium point, since A(x) = A(−x), then also the antipodal point −x1 , . . . , −xn
+is an m-clustering equilibrium point. However, ‘bipartite” versions of the clustering equi-
+librium (in which only some xi ﬂip sign) are typically not equilibria.
+    While the attention matrix A(x) is a function of the state even at the equilibrium
+point (with the exception of a consensus state), its rank is however ﬁxed for various
+classes of equilibria.
+
+Lemma 7 For a consensus state xi = vk ∀ i we have Aij (x) = n1 , i.e., the attention
+matrix A(x) is the rank-1 uniform matrix A(x) = n1 11T . For a bipartite consensus state
+xi = ±vk ∀ i, the attention matrix A(x) has rank 2. For an m-clustering equilibrium x
+the rank of A(x) is m.
+Proof. At a consensus equilibrium xi = vk for all i, and Aij (x) is composed of all equal
+terms                                     T T
+                                        evk Q Kvk        1
+                            Aij (x) = Pn vT QT Kv = .
+                                       ℓ=1 e
+                                             k      k    n
+At a bipartite consensus point xi = ±vk , split the n tokens into two sets V1 and V2 ,
+V1 ∪ V2 = {1, . . . , n}, according to whether xi = vk or xi = −vk at equilibrium. Assume
+that n1 = |V1 | tokens are equal to vk and n2 = |V2 | equal to −vk , with n1 + n2 = n.
+   Four diﬀerent entries appear in Aij (x), two due to the denominator (depending on
+whether xi = vk or xi = −vk ), and two due to the numerator (depending on whether
+                                                                          T T
+xi and xj have the same sign). More speciﬁcally, denoting α1k = evk Q Kvk and α2k =
+   T T
+e−vk Q Kvk , then the entries of the attention matrix are
+                                             αk1
+                                      
+                                       n1 αk1 +n2 αk2
+                                                       if i ∈ V1 , j ∈ V1
+                                      
+                                               k
+                                             α
+                                            k
+                                                2
+                                                     k if i ∈ V1 , j ∈ V2
+                            Aij (x) = n1 α1α+n  k
+                                                  2 α2
+
+                                      
+                                      
+                                      
+                                                2
+                                        n1 αk2 +n2 αk1
+                                                       if i ∈ V2 , j ∈ V1
+                                      
+                                             α k
+                                               1
+                                                       if i ∈ V , j ∈ V .
+                                            n1 αk2 +n2 αk1        2        2
+
+
+Letting β1k = n1 α1k + n2 α2k , and β2k = n1 α2k + n2 α1k and assuming w.l.o.g. that the ﬁrst n1
+agents are in V1 and the last n2 in V2 , the attention matrix is
+                                  1 k                                      
+                                    β1k
+                                        (α1 . . . . . . α1k α2k . . . α2k )
+                                   .                    ..   ..       .. 
+                                   ..                    .    .        . 
+                                                                           
+                                   1k (αk . . . . . . αk αk . . . αk )
+                                   β1 1                    1    2       2 
+                       A(x) =  1 k                                         ,               (8)
+                                   β k (α2 . . . . . . α2k α1k . . . α1k )
+                                    2                                      
+                                   ..                    ..   ..       .. 
+                                   .                      .    .        . 
+                                  1
+                                 β2k
+                                     (α2k      . . . . . . α2k α1k . . . α1k )
+
+from which it is obvious that the rank must be 2.
+   As for an m-clustering equilibrium point with vectors w1 , . . . , wm , following a similar
+procedure it is easy to realize that since wi 6= wj and QT K is not symmetric, there are m2
+diﬀerent entries in the numerators of Aij , and only m in the denominators. Rearranging
+
+                                                      14
+the entries as in (8), each row of A has exactly m diﬀerent terms, and a block counting
+argument leads to rank(A) = m.
+
+
+5.2     Stability analysis
+In this section we study the stability properties of three of the four classes of equilibria of
+the self-attention dynamics (1). Theorem 2 summarizes our main results. Before stating
+it, we need some extra notation. Consider a bipartite consensus equilibrium associated
+                                                                               n αk −n αk
+with the eigenvalue vk of V , and compute αik and βik . Denote δ1k = 1 1β k 2 2 and
+                                                                                       1
+         k
+     n α −n α    k
+δ2k = 2 1β k 1 2 .
+             2
+
+
+Theorem 2 For the self-attention dynamics (1), under Assumption 1, the consensus
+equilibrium associated to the principal eigenvector v1 of V is always asymptotically stable,
+while the other consensus equilibria vk , k = 2, . . . , d are all unstable. A bipartite consensus
+equilibrium xi = ±vk ∀ i is asymptotically stable iﬀ δℓk λk > 0, ℓ = 1, 2, and the following
+inequalities are satisﬁed ∀ j = 1, . . . , k − 1, k + 1, . . . , d:
+                                 αk (n2 + n22 )            (αk )2 
+                          1 − 2 k1                 λj − 1 − 2k 2 λk < 0
+                                    2α1 n1 n2                 (α1 )
+                                       n αk                k
+                                            1          n2 α                                    (9)
+                        δ1k δ2k λ2k + δ2k k 1 + δ1k k 1 λj λk
+                                            β1          β2
+                                              n1 n2                  
+                                           + k k (α2k )2 − (α1k )2 λ2j < 0.
+                                              β1 β2
+All polygonal equilibria are unstable.
+     The proof is based only on Lyapunov indirect method. As for the multiagent Oja ﬂow,
+it is broken down into various lemmas. Letting, as in Section 4, fi (x) be the right-hand
+side of (1) and f (x) its vectorization, we can compute the Jacobian of (1) as follows.
+                                                   h         i
+                                            ∂f (x)   ∂fi (x)
+Lemma 8 The Jacobian of (1), F (x) = ∂x = ∂xh has the following components:
+    • diagonal terms:
+                          ∂fi (x)                                 
+                                  = (I − xi xTi )V I + xi xTi QT K Aii (x)
+                           ∂xi
+                                    X
+                                  +    xj xTj K T Q − xTi QT KAii (x)
+                                      j
+                                      X                             
+                                  −       xTℓ K T QAiℓ (x) Aij (x)
+                                      ℓ
+                                      X                         
+                                  −        xTi V xj I + xi xTj V Aij (x);
+                                      j
+
+    • oﬀ-diagonal terms:
+                             ∂fi (x)                 
+                                     = (I − xi xTi )V I + xk xTi QT K
+                              ∂xh
+                                        X                     
+                                      −     xj xTi QT KAij (x) Aih (x).
+                                            j
+
+
+                                                15
+Proof. For simplicity of notation we write Aij instead of Aij (x). For the diagonal terms
+we have
+                 ∂fi (x)         X  ∂Aij             ∂xj
+                                                          
+                           =V          xj       + Aij
+                   ∂xi           j
+                                          ∂xi         ∂xi
+                             X                  ∂  T X               
+                    − xTi V       Aij xj − xi        xi V      xj Aij
+                               j
+                                               ∂xi          j
+                       X ∂Aij                         X
+                  =V        xj        + Aii I − xTi V     Aij xj I
+                         j
+                                ∂x  i                   j
+                           X                                  X ∂Aij 
+                    − xi         xTj V Aij + xTi V Aii + xTi V     xj
+                             j                                  j
+                                                                        ∂xi
+
+where
+                 ∂Aij    ∂    ehQxi ,Kxj i
+                      =    Pn hQx ,Kx i
+                 ∂xi    ∂xi ℓ=1 e i ℓ
+                                             X
+                      = xTj K T QehQxi ,Kxj i   ehQxi ,Kxℓ i
+                                                         ℓ
+                                                 X
+                        + xTi QT KehQxi ,Kxii                ehQxi ,Kxℓ i δij
+                                                     ℓ
+                                        X
+                       − ehQxi ,Kxj i        xTℓ K T QehQxi ,Kxℓ i                          (10)
+                                         ℓ
+                                                   X              2
+                        + xTi QT KehQxi ,Kxii      /    ehQxi ,Kxℓ i
+                                                                 ℓ
+                                                                 X                  
+                       = xTj K T Q − xTi QT KAii −                       xTℓ K T QAiℓ Aij
+                                                                     ℓ
+                        + xTi QT KAii δij
+
+with δij = 1 if i = j and 0 otherwise. For the oﬀ-diagonal terms, instead we have
+
+                      ∂fi (x)                  X ∂
+                              = (I − xi xTi )V          (xj Aij )
+                       ∂xh                       j
+                                                   ∂x h
+                                                       X ∂Aij 
+                              = (I − xi xTi )V Aih I +      xj       ,
+                                                         j
+                                                                ∂x h
+
+
+where
+                              ∂Aij
+                                   = xTi QT K (Aih δjh − Aij Aih ) .                        (11)
+                              ∂xh
+
+    Since, from Lemma 7, in a consensus equilibrium A(vk ) = n1 11T , it is a straightfor-
+ward computation to show that F (vk ) is still given by (7), and hence that v1 is locally
+asymptotically stable while vk , k = 2, . . . , d, are all unstable. This is stated in the
+following lemma.
+
+                                                16
+Lemma 9 The consensus point xi = v1 ∀ i is locally asymptotically stable for (1), while
+the remaining consensus equilibria xi = vk ∀ i, with k = 2, . . . , d, are all unstable. At a
+consensus point vk , the eigenvalues of F (vk ) are those indicated in Lemma 4.
+   The analysis of a bipartite consensus is instead more complicated. As in the proof of
+Lemma 7, we assume that for the ﬁrst n1 agents it is xi = vk , while for the last n2 it is
+xi = −vk . In this way the Jacobian has a bipartite structure that reﬂects that of (8),
+plus diagonal blocks.
+
+Lemma 10 At a bipartite consensus equilibrium xi = ±vk , the Jacobian can be expressed
+as
+                              1                                   
+                               Fd
+                                  ..                              
+                                     .                            
+                                            1                     
+                                        Fd                        
+                   F (vk ) =                                      
+                                                Fd2               
+                             
+                                                         . ..
+                                                                   
+                                                                   
+                                                               Fd2
+                              11                                      
+                              Fo . . . Fo11 Fo12 . . . Fo12
+                              ..           ..       ..             .. 
+                              .             .        .              . 
+                              11                                      
+                             Fo . . . Fo Fo . . . Fo12 
+                                              11       12
+                           +  21                                      ,
+                             Fo . . . Fo21 Fo22 . . . Fo22 
+                              .
+                              ..          ..       ..             .. 
+                                            .        .              . 
+                              Fo21 . . . Fo21 Fo22 . . . Fo22
+
+where
+                             α1k
+                       Fo11 =    (I − vk vkT )V, i, h ∈ V1
+                             β1k
+                             αk
+                       Fo12 = k2 (I − vk vkT )V, i ∈ V1 , h ∈ V2
+                             β1
+                             αk
+                       Fo21 = k2 (I − vk vkT )V, i ∈ V2 , h ∈ V1
+                             β2
+                             αk
+                       Fo22 = k1 (I − vk vkT )V, i, h ∈ V2
+                             β2
+                          1
+                        Fd = −δ1k (vkT V vk I + vk vkT V ), i = h ∈ V1
+                       Fd2 = −δ2k (vkT V vk I + vk vkT V ),   i = h ∈ V2 .
+
+The eigenvalues of F (vk ) are
+
+  1. −2δ1k λk of multiplicity n1 and −2δ2k λk of multiplicity n2 ;
+                          q                     
+      k      1   k    k        k    k 2      k k
+  2. γj,± = 2 aj + dj ± (aj − dj ) + 4cj bj for j = 1, . . . , k − 1, k + 1, . . . , d, where
+
+
+
+
+                                               17
+     akj , bkj , ckj and dkj are given by
+
+                                                    n1 α1k                n2 α2k
+                              akj = −δ1k λk + λj           ,      bkj = λj
+                                                     β1k                   β1k
+                                         n1 α2k                           n2 αk
+                              ckj = λj          ,       dkj = −δ2k λk + λj k 1 .
+                                          β2k                              β2
+
+  3. −δ1k λk and −δ2k λk of total multiplicity nd − n − 2d + 2.
+The bipartite consensus equilibrium point is locally asymptotically stable iﬀ δℓk λk > 0,
+               k
+ℓ = 1, 2, and γj,± < 0 for j = 1, . . . , k − 1, k + 1, . . . , d.
+Proof. The formula for the Jacobian at a bipartite consensus point can be obtained
+from Lemma 8. After some tedious calculations one gets
+
+   • i, h ∈ V1                                                            k
+                                                        2n2 α2k            α1
+                          Fo11 = (I − vk vkT )V      I+    k
+                                                                    T T
+                                                                vk vk Q K      ,
+                                                         β1                β1k
+   • i ∈ V1 , h ∈ V2
+                                                                                
+                                                           2n1 α1k                   α2k
+                          Fo12 = (I − vk vkT )V         I−         vk vkT QT K           ,
+                                                            β1k                      β1k
+
+   • i ∈ V2 , h ∈ V1
+                                                                                
+                                                           2n2 α1k                   α2k
+                          Fo21 = (I − vk vkT )V         I−         vk vkT QT K           ,
+                                                            β2k                      β2k
+
+   • i, h ∈ V2                                                            k
+                                                        2n1 α2k            α1
+                          Fo22 = (I − vk vkT )V      I+    k
+                                                                    T T
+                                                                vk vk Q K      ,
+                                                         β2                β2k
+   • i = h ∈ V1
+                                                                             k
+                                                         4n1 n2 α2k           α1
+                            Fd1 = (I − vk vkT )V              k
+                                                                        T  T
+                                                                    vk vk K Q
+                                                           β1                 β1k
+                                    n1 α1k − n2 α2k T
+                                −                  (vk V vk I + vk vkT V ),
+                                           β1k
+
+   • i = h ∈ V2
+                                                                             k
+                                                         4n1 n2 α2k           α1
+                            Fd2 = (I − vk vkT )V              k
+                                                                        T  T
+                                                                    vk vk K Q
+                                                           β2                 β2k
+                                    n1 α2k − n2 α1k T
+                                +                  (vk V vk I + vk vkT V ).
+                                           β2k
+
+    The expressions in the statement of the lemma follow if one observes that (I −
+vk vkT )V vk = 0. For F (vk ) there are 3 classes of eigenvectors
+
+                                                    18
+1. First class: pℓ = [ |0 .{z
+                            . . 0} vkT 0| .{z
+                                            . . 0} ]T . There are n such eigenvectors, and they are
+                          ℓ−1               n−ℓ
+   obviously all orthogonal to each other. Since (I − vk vkT )V vk = 0, it is Foij vk = 0
+   for all i, j = 1, 2, while Fd1 vk = −2λk δ1k vk and Fd2 vk = −2λk δ2k vk . This means that
+                                     (
+                                       −2λk δ1k pℓ ,   ℓ = 1, . . . , n1
+                         F (vk )pℓ =           k ℓ
+                                       −2λk δ2 p ,     ℓ = n1 + 1, . . . , n
+
+   i.e., pℓ is an eigenvector of F (vk ), ℓ = 1, . . . , n.
+
+2. Second class: Consider the d−1 vectors q h s.t. q h = [ (w1h )T . . . (w1h )T (w2h )T . . . (w2h )T ]T ,
+                                                                  |         {z      } |    {z        }
+                                                                         n1 times       n2 times
+                 P                        P                                       α P
+   with w1h = dj=1 ηjh,1 vj and w2h = dj=1 ηjh,2 vj . We have Foij wℓh = βji m6=k λm ηm      h,ℓ
+                                                                                                 vm
+                                                    h,i
+   for i, j, ℓ = 1, 2 and Fdi wih = −δik λk (wih + ηk vk ), i = 1, 2. The q h are obtained solv-
+   ing the algebraic equation F q h = γq h where also the eigenvalue γ is an unknown.
+   Expanding we obtain a block of n1 identical equations
+
+                                             h,1
+                                                        X  n1 αk h,1
+                                 k     h                                1
+                            − δ1 λk (w1 + ηk vk ) +           λj      k
+                                                                          ηj
+                                                         j6=k
+                                                                    β1
+                                                      d
+                                 n2 αk               X h,1
+                              + k 2 ηjh,2 vj = γ            ηj vj
+                                   β1                j=1
+
+   and another of n2 identical equations
+                                                                          
+                                                              X               n1 α2k h,1
+                              − δ2k λk (w2h + ηkh,2vk ) +            λj             η
+                                                              j6=k
+                                                                               β2k j
+                                                    d
+                                  n2 α1k h,2        X
+                                 + k ηj      vj = γ     ηjh,2vj
+                                   β2               j=1
+
+
+   whose solution provides both the desired eigenvector wih and the associated eigen-
+   values γ. As can be seen projecting along vk , these equations have solution only
+   if ηkh,ℓ = 0 i.e., if both w1h and w2h are orthogonal to vk : vkT wℓh = 0. (similarly
+   to the second class of eigenvectors in the multiagent Oja ﬂow case, see Lemma 4).
+   Projecting these equations along the eigenvector vj and rearranging
+                                     =akj                             =bkj
+                          z          }|           {  z }| {
+                                        k         n αk 
+                                    n1 α                  2
+                        −δ1k λk + λj k 1 −γ ηjh,1 + λj k 2 ηjh,2 = 0
+                                     β1                   β1
+                        n αk                          k   
+                            1                       n2 α
+                        λj k 2 ηjh,1 + −δ2k λk + λj k 1 −γ ηjh,2 = 0.
+                            β                        β2
+                         | {z2 }           |   {z        }
+                              =ckj                         =dkj
+
+
+   Notice that akj , bkj , ckj and dkj are independent of the index h, hence, to avoid
+   repeated identical algebraic equations, we can take h = j and drop one index in the
+
+                                                      19
+      ηjh,i variables: ηjh,i = ηji , obtaining
+
+                                           (akj − γ)ηj1 + bkj ηj2 = 0
+                                           ckj ηj1 + (dkj − γ)ηj2 = 0,
+                                                                        q                        
+                                                      k
+      which leads to the formula for the eigenvalues γj,± = 21 akj +dkj ± (akj − dkj )2 + 4ckj bkj .
+      Since bkj ckj > 0, the two solutions are always real. The relationship between the com-
+                                                            ak −γ k
+      ponents of the two vectors wℓj is then ηj2 = − j bk j,± ηj1 . Notice that for each q j there
+                                                                j
+                           k
+      are two eigenvalues γj,± , for a total of 2(d − 1) eigenvalues in this class.
+
+  3. The third class contains the nd − n − 2d + 2 remaining eigenvectors subdivided into
+                                                           T                                         T
+     two groups: r1 = (z 1 )T . . . (z n1 )T 0 . . . 0 and r2 = 0 . . . 0 (z n1 +1 )T . . . (z n )T
+     where z i s.t. vkT z i = 0 and (wℓj )T z i = 0 for all iP = 1, . . . , n, j = 1,
+                                                                                    P. . . , k − 1, k +
+     1, . . . , d and ℓ = 1, 2. The z i are chosen so that ni=1   1
+                                                                     z i = 0 and ni=n1 +1 z i = 0.
+                               α
+     Computing: Foij z ℓ = βji V z ℓ for all i, j = 1, 2, and Fdi z ℓ = −δi λk z ℓ , i = 1, 2. Hence
+                                                                        
+                                         αk1 Pn1
+                                                 V z j − δ1k λk z 1
+                                        β1k j=1                    
+                                                 ..           
+                                                  .           
+                                      αk Pn                   
+                                                    j    k  n1 
+                                      β1 j=1 V z − δ1 λk z 
+                                      k1    1
+
+                         F (vk )r1 =      αk2 Pn1        j
+                                                                = −δ1k λk r1
+                                     
+                                          β2k  j=1   V z      
+                                                               
+                                                ..            
+                                     
+                                                 .            
+                                                               
+                                           α2k Pn1        j
+                                           βk   j=1   V z
+                                                 2
+
+
+      and, similarly, F (vk )r2 = −δ2k λk r2 .
+
+    Concerning stability, notice that the eigenvalues of F (vk ) in the ﬁrst and third class
+depend exclusively from the sign of λk and δℓk , while eigenvalues depending on the diﬀer-
+ence λj − λk no longer appear directly, even though λj and λk enter into the complicated
+expressions of the second class, which varies with the cardinality of the splitting V1 /V2
+in the bipartite consensus equilibria associated to vk . What can be concluded straight-
+forwardly is that a bipartite consensus is stable iﬀ δℓk λk > 0, ℓ = 1, 2 and γj,±
+                                                                               k
+                                                                                   are all in
+the left half plane.
+
+Lemma 11 The polygonal equilibria are all unstable for (1).
+Proof. The idea of the proof is similar
+                                          to that used in the multiagent
+                                                                     P     Oja ﬂow. A
+polygonal equilibrium point x = s = s1 . . . sn ∈ (Sd−1 )n is s.t. V nj=1 Aij (s)sj = 0.
+Let us compute the linearization of (1) at s, obtained perturbing s with a perturbation
+
+
+
+
+                                                     20
+u = [u1 . . . un ] with ui ∈ Tsi Sd−1 . Retaining only the ﬁrst order terms:
+                                                      n
+                                  1    T       T
+                                                     X
+                            u̇i = (ui si + si ui ) V     Aij (s)sj
+                                  n                  j=1
+                                                   |     {z      }
+                                                         =0
+                                             X X ij T
+                                + I − si sTi V        (zh ) uh sj
+                                                        j       h
+                                                    n
+                                                    X
+                                             
+                                 + I − si sTi V             Aij (s)uj + h.o.t.
+                                                     j=1
+
+                               ∂Aij (s)                                                   P ij T
+where the vectors (zhij )T = ∂u     h
+                                         are computed in (10)   and (11).   Denote ξ ij
+                                                                                        =  h (zh ) uh
+                    ij
+and observe that ξ is a sum of bilinear forms sℓ Bk uh for some matrices Bk (see (10) and
+(11) for their speciﬁc expressions). From the matrix Cauchy-Schwartz inequality, for each
+of these bilinear forms it holds −kBk k2 ≤ sℓ Bk uh ≤ kBk k2 , where kBk k2 is independent
+of uh .                                                       P                        P
+    Expanding in a basis of eigenvectors of V : si = dk=1 ζki vk and uj = dk=1 ηkj vk , we
+get
+                               X                  X           X          
+                         u̇i =         i
+                                     η̇k vk =    I−      ζki vk     ζℓi vℓT V ·
+                                 k                          k           ℓ
+                                 X          X                   X j 
+                                                  ℓ
+                             ·        ξ ij       ζk vk + Aij (s)  ηk vk .
+                                 j           ℓ                      k
+
+Assuming that the perturbation u is aligned with v1 , i.e., for all i, η1i 6= 0 and ηki = 0 for
+k = 2, . . . , d, then, projecting along v1 , yields
+                                              X ij j X              
+                          η̇1i = 1 − (ζ1i )2 λ1      ξ ζ1 + Aij (s)η1j .
+                                                    j               j
+
+                            T                     T
+Denoting η1 = η11 . . . η1n and ζ1 = ζ11 . . . ζ1n the collection of the η1i and ζ1i
+components of all agents, the previous ODEs can be expressed in vector form as
+                                            
+                            η̇1 = λ1 I − Ψ21 (Ξζ1 + A(s)η1 )                   (12)
+
+where Ψ1 = diag(ζ1 ), Ξ = [ξ ij ] is a matrix with lower and upper bounds independent of
+u, and ζ1 is ﬁxed. A(s) is a row stochastic matrix, ρ(A(s)) = 1 and A(s)1 = 1. Since
+|ζ1i | < 1 because s is not an eigenvector of V and λ1 > 0, the system (12) diverges when
+η1 = ǫ1 for some scalar ǫ. Hence the polygonal equilibrium s is unstable.
+Proof of Theorem 2. The proof is the direct combination of Lemmas 9, 10 and 11,
+with the only observation that in the second class of eigenvalues of the bipartite consensus
+                                                                                           k
+case of Lemma 10, the formula for the eigenvalues can be written equivalently as γj,±        =
+              q                                   
+1
+2
+    akj + dkj ± (akj + dkj )2 − 4akj dkj + 4ckj bkj , from which the condition γj,±
+                                                                                k
+                                                                                    < 0 becomes
+akj + dkj < 0 and ckj bkj > akj dkj ∀ j = 1, . . . , k − 1, k + 1, . . . , d. From these, after some
+calculations, one gets (9).
+
+
+                                                    21
+Remark 6 Since A(x) = A(−x), the global symmetry between any equilibrium point
+x and its antipodal point −x is preserved, hence x and −x have the same stability
+properties.
+    The characterization of Theorem 2 is weaker than that of Theorem 1 in several aspects,
+because the behavior of (1) is signiﬁcantly more complex than that of (5). In particular,
+while in (5) there is an almost globally asymptotically stable attractor, the hallmark of
+(1) is its multistability. We list now some of the limitations of Theorem 2:
+
+    • The stability character of the bipartite consensus equilibria cannot be determined
+      a priori, as cannot be the vk to which they align.
+
+    • The stability character of the clustering equilibria could not be veriﬁed analytically.
+      In particular obtaining an explicit expression of the Jacobian linearization and of
+      its eigenvalues seems out of reach for now. What we can see in simulations is that
+      clustering equilibria (typically of low m) can be locally asymptotically stable, but
+      seem to be rarer than the bipartite consensus equilibria.
+
+    • The total number of coexisting attractors cannot be determined a priori.
+
+    • No Lyapunov-like function with globally nonincreasing derivative could be found
+      for (1).
+
+   We also notice that for this multistable system computing the basin of attraction of
+the various equilibria seems a diﬃcult problem. The simple case V = I treated in [1] in
+terms of hemispheres does not obey to Assumption 1.
+
+
+6     Numerical examples
+In this section we investigate some small-scale examples numerically, to get some insight
+into the behavior of the system (1).
+
+Example 1 For d = 3 and n = 10, and for randomly chosen Q, K and V , examples of
+trajectories are given in Fig. 1. In panels (a) and (b) the agents converge to consensus
+equilibria, in panel (c) to a bipartite consensus equilibrium and in panel (d) to a 3-
+clustering equilibrium. In the bipartite consensus case, the stable equilibrium point is
+aligned with v1 . Notice how sometimes the transient of a trajectory can be long and
+irregular (see example of panel (b)), which reminds somehow of the idea of a transient
+“metastability” mentioned in [8].
+
+Example 2 We consider now an example with d = 20 and n = 100. We generate
+randomly 50 instance of the matrices Q, K and V , and for each triplet we perform
+100 simulations, all leading to an equilibrium point. These equilibria are classiﬁed into
+consensus, bipartite consensus (specifying also to which eigenvector vk they align with)
+and clustering, specifying also m, the number of clusters. The resulting values are shown
+in Fig. 2. Recall that a 1-clustering is a consensus equilibrium not aligned with any
+eigenvector vk . A 2-clustering equilibrium is instead in general not a bipartite consensus.
+In more than 50% of the instances multistability appears.
+
+                                             22
+                        (a) consensus                 (b) consensus, longer transient
+
+
+
+
+                 (c) bipartite consensus                     (d) 3-clustering
+
+Figure 1: Example 1, with d = 3 and n = 10. The solid dot is the endpoint of a trajectory.
+
+
+Example 3 In this example we aim to check the local stability of all consensus and
+bipartite consensus equilibria associated to all eigenvectors vk , k = 1, . . . , d. Due to their
+explosion in number (2n ) this can be done exhaustively only for small scale systems. Here
+we choose d = 4 and n = 10. Fig. 3(a) shows that in 100 instances we tested, out of
+d2n = 4096 such equilibria, in some cases nearly half can be stable. In some other cases,
+instead, only the consensus aligned with v1 (and its antipodal point) are instead stable,
+depending on the choice of V , Q and K. Interestingly, the stable bipartite consensus
+equilibria are always aligned with the principal eigenvector v1 or with the least (i.e.,
+most negative) eigenvector v4 . Whenever the latter case occurs, it is always |λ4 | > λ1 .
+Convergence to v1 and v4 can coexist in a system.
+     In Fig. 3(b) we consider instead a larger system, d = 10 and n = 100, and for each
+vk we sample 100 bipartite consensus equilibria for each eigenvector vk . The situation
+is very similar: out of a total of 1000 equilibria, a fraction varying between 1 and 200
+is stable, and convergence to bipartite consensus aligned with v1 dominates, followed by
+v10 . None of the other eigenvectors has any stable equilibrium.
+
+
+
+
+                                               23
+                                                    2-clustering                       bip. consensus, princ.
+                                                    1-clustering                       consensus
+                                                    bip. consensus, 20-th eig.
+
+                           100
+
+
+
+
+                  count
+                           50
+
+
+
+                            0
+                                 0       5    10     15         20          25    30          35         40     45    50
+                                                                      instance
+
+            Figure 2: Example 2, numerical classiﬁcation of stable equilibria.
+
+
+
+                           2000
+
+                           1500
+
+                   count   1000
+
+                            500
+
+                                 0
+                                     0   10    20      30        40          50    60          70         80     90   100
+                                                                       instance
+                                                                      (a)
+
+
+
+                           200
+
+                           150
+
+
+                   count
+                           100
+
+                            50
+
+                             0
+                                 0       10   20      30         40         50    60           70         80    90    100
+                                                                      instance
+                                                                      (b)
+
+Figure 3: Example 3. (a): exhaustive count of all stable consensus + bipartite consensus
+equilibria; (b): random sampling stable bipartite consensus equilibria.
+
+
+7     Extensions of the model
+In formulating the model (1) we made a series of simplifying assumptions, which are now
+commented upon.
+
+    • V symmetric and with a simple, positive principal eigenvalue. Numerically we see
+      that this assumption can be relaxed as long as the principal eigenvalue of V remains
+      real and simple. When a complex conjugate pair becomes the principal eigenvalue
+      of V , then the self-attention dynamics may converge to a stable limit cycle. It
+      remains to understand whether bipartite consensus or clustering equilibria are still
+      present in this case, and what is their stability character.
+
+    • A scaling factor β is disregarded in the inner product leading to the attention
+      matrix. This scaling factor is sometimes deﬁned as β = √1d , but in principle it
+      can be interpreted as an inverse temperature. Including it, the attention matrix
+
+
+
+                                                                      24
+      becomes
+                                                eβhQxi ,Kxj i
+                                    Aij (x) = Pn βhQx ,Kx i .                             (13)
+                                               ℓ=1 e
+                                                         i    ℓ
+
+
+      One can study the behavior of (1) in the various possible regimes of β, see [8]. As
+      stated in next proposition, when β → 0 we recover the multiagent Oja ﬂow (5).
+
+      Proposition 2 The self-attention model (1) with the attention coeﬃcients (13)
+      collapses into the multiagent Oja ﬂow (5) when β → 0.
+
+      Proof. Just observe that when β → 0, eβhQxi ,Kxj i → 1, hence Aij (x) → n1 ,
+      regardless of x.
+
+    • The model (1) uses a “single-head” attention mechanism, instead of a “multi-head”
+      attention. A multihead self-attention dynamics looks like
+                                                    H
+                                                    X          n
+                                                               X
+                              ẋi = (I − xi xTi )         Vh         Ah,ij (x)xj .
+                                                    h=1        j=1
+
+      It is trivial to show that consensus is still an asymptotically stable equilibrium point,
+      with the single principal eigenvector of V replaced by a combination of principal
+      eigenvectors of all Vh . The analysis of the other equilibria and of their stability is
+      instead more complex and will be discussed in another venue.
+
+    • Continuous-time instead of discrete-time. A similar analysis can be carried out
+      in discrete-time. In fact, the discrete-time model can be considered an Euler dis-
+      cretization of the continuous-time model [8, 1].
+    • Time-invariant Q, K and V , instead of time-varying. In the time-varying case, the
+      analysis becomes more challenging, because asymptotic stability must be shown in
+      a uniform sense. See [1] for some progress in this direction.
+
+    • No feedforward neural network. This is impossible to include in the continuous-
+      time model. See again [1] for comments on what happens when it is added in
+      discrete-time.
+
+
+8     Conclusion
+For the self-attention dynamical model of a transformer, in this paper we carried out a
+thorough analysis of the landscape of equilibria and investigated their stability properties.
+A feature that emerges is that multistability often occurs, associated typically, but not
+exclusively, to consensus (or consensus-like equilibria, like bipartite consensus). Another
+feature is that these stable consensus-like equilibria are aligned with the eigenvectors of
+the value matrix V , typically with the principal eigenvector, but sometimes also with
+other eigenvectors. If this property is conﬁrmed also in more realistic models, it suggests
+that each layer of a transformer may act by tilting a token vector towards one of the
+eigenvectors of the value matrix, a property that we plan to verify experimentally in the
+near future.
+
+                                               25
+9    Acknowledgments
+This work was done while the author was on sabbatical at MIT. The hospitality of Ali
+Jadbabaie and IDSS is gratefully acknowledged.
+
+
+References
+ [1] Á. R. Abella, J. P. Silvestre, and P. Tabuada. The asymptotic behavior of attention
+     in transformers. arXiv preprint arXiv:2412.02682, 2024.
+
+ [2] Á. R. Abella, J. P. Silvestre, and P. Tabuada. Consensus is all you get: The role
+     of attention in transformers. In Forty-second International Conference on Machine
+     Learning, 2025.
+
+ [3] M. Caponigro, A. C. Lai, and B. Piccoli. A nonlinear model of opinion formation on
+     the sphere. Discrete and Continuous Dynamical Systems-Series A, 35(9):4241–4268,
+     2015.
+
+ [4] Y. Dong, J.-B. Cordonnier, and A. Loukas. Attention is not all you need: Pure
+     attention loses rank doubly exponentially with depth. In International conference
+     on machine learning, pages 2793–2803. PMLR, 2021.
+
+ [5] G. J. Dovonon, M. M. Bronstein, and M. J. Kusner. Setting the record straight on
+     transformer oversmoothing. arXiv preprint arXiv:2401.04301, 2024.
+
+ [6] S. Dutta, T. Gautam, S. Chakrabarti, and T. Chakraborty. Redesigning the trans-
+     former architecture with insights from multi-particle dynamical systems. Advances
+     in Neural Information Processing Systems, 34:5531–5544, 2021.
+
+ [7] B. Geshkovski, C. Letrouit, Y. Polyanskiy, and P. Rigollet. The emergence of clusters
+     in self-attention dynamics. Advances in Neural Information Processing Systems,
+     36:57026–57037, 2023.
+
+ [8] B. Geshkovski, C. Letrouit, Y. Polyanskiy, and P. Rigollet. A mathematical perspec-
+     tive on transformers. Bulletin of the American Mathematical Society, 62(3):427–479,
+     2025.
+
+ [9] U. Helmke and J. B. Moore. Optimization and dynamical systems. Springer Science
+     & Business Media, 2012.
+
+[10] K. Hornik and C.-M. Kuan. Convergence analysis of local feature extraction algo-
+     rithms. Neural Networks, 5(2):229–240, 1992.
+
+[11] N. Karagodin, Y. Polyanskiy, and P. Rigollet. Clustering in causal attention masking.
+     Advances in Neural Information Processing Systems, 37:115652–115681, 2024.
+
+[12] S. Khan, M. Naseer, M. Hayat, S. W. Zamir, F. S. Khan, and M. Shah. Transformers
+     in vision: A survey. ACM computing surveys (CSUR), 54(10s):1–41, 2022.
+
+
+
+                                           26
+[13] T. Lin, Y. Wang, X. Liu, and X. Qiu. A survey of transformers. AI open, 3:111–132,
+     2022.
+
+[14] Y. Lu, Z. Li, D. He, Z. Sun, B. Dong, T. Qin, L. Wang, and T.-Y. Liu. Understanding
+     and improving transformer from a multi-particle dynamic system point of view. arXiv
+     preprint arXiv:1906.02762, 2019.
+
+[15] R. Mahony and P.-A. Absil. The continuous-time rayleigh quotient ﬂow on the
+     sphere. Linear algebra and its applications, 368:343–357, 2003.
+
+[16] J. Markdahl, J. Thunberg, and J. Gonçalves. Almost global consensus on the n-
+     sphere. IEEE Transactions on Automatic Control, 63(6):1664–1675, 2017.
+
+[17] T. Nguyen, T. Nguyen, and R. Baraniuk. Mitigating over-smoothing in transformers
+     via regularized nonlocal functionals. Advances in Neural Information Processing
+     Systems, 36:80233–80256, 2023.
+
+[18] L. Noci, S. Anagnostidis, L. Biggio, A. Orvieto, S. P. Singh, and A. Lucchi. Signal
+     propagation in transformers: Theoretical perspectives and the role of rank collapse.
+     Advances in Neural Information Processing Systems, 35:27198–27211, 2022.
+
+[19] E. Oja. Simpliﬁed neuron model as a principal component analyzer. Journal of
+     mathematical biology, 15(3):267–273, 1982.
+
+[20] E. Oja and J. Karhunen. On stochastic approximation of the eigenvectors and eigen-
+     values of the expectation of a random matrix. Journal of mathematical analysis and
+     applications, 106(1):69–84, 1985.
+
+[21] M. E. Sander, P. Ablin, M. Blondel, and G. Peyré. Sinkformers: Transformers with
+     doubly stochastic attention. In International Conference on Artiﬁcial Intelligence
+     and Statistics, pages 3515–3530. PMLR, 2022.
+
+[22] T. Sanger. Optimal unsupervised learning in a single-layer linear feedforward neural
+     networks. Neural Networks, 2(459-473):8, 1989.
+
+[23] M. Scholkemper, X. Wu, A. Jadbabaie, and M. T. Schaub. Residual connections
+     and normalization can provably prevent oversmoothing in gnns. arXiv preprint
+     arXiv:2406.02997, 2024.
+
+[24] H. Shi, J. Gao, H. Xu, X. Liang, Z. Li, L. Kong, S. Lee, and J. T. Kwok. Re-
+     visiting over-smoothing in bert from the perspective of graph. arXiv preprint
+     arXiv:2202.08625, 2022.
+
+[25] J. Thunberg, J. Markdahl, F. Bernard, and J. Goncalves. A lifting method for
+     analyzing distributed synchronization on the unit sphere. Automatica, 96:253–258,
+     2018.
+
+[26] B. Van Dijk, T. Kouwenhoven, M. R. Spruit, and M. J. van Duijn. Large language
+     models: The need for nuance in current debates and a pragmatic perspective on
+     understanding. arXiv preprint arXiv:2310.19671, 2023.
+
+
+                                           27
+[27] A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, L. Kaiser,
+     and I. Polosukhin. Attention is all you need. Advances in neural information pro-
+     cessing systems, 30, 2017.
+
+[28] Q. Wen, T. Zhou, C. Zhang, W. Chen, Z. Ma, J. Yan, and L. Sun. Transformers in
+     time series: A survey. arXiv preprint arXiv:2202.07125, 2022.
+
+[29] X. Wu, A. Ajorlou, Y. Wang, S. Jegelka, and A. Jadbabaie. On the role of attention
+     masks and layernorm in transformers. Advances in Neural Information Processing
+     Systems, 37:14774–14809, 2024.
+
+[30] W.-Y. Yan, U. Helmke, and J. B. Moore. Global analysis of oja’s ﬂow for neural
+     networks. IEEE Transactions on Neural Networks, 5(5):674–683, 1994.
+
+[31] S. Yoshizawa, U. Helmke, and K. Starkov. Convergence analysis for principal com-
+     ponent ﬂows. International Journal of Applied Mathematics and Computer Science,
+     11(1):223–236, 2001.
+
+[32] S. Zhai, T. Likhomanenko, E. Littwin, D. Busbridge, J. Ramapuram, Y. Zhang,
+     J. Gu, and J. M. Susskind. Stabilizing transformer training by preventing attention
+     entropy collapse. In International Conference on Machine Learning, pages 40770–
+     40803. PMLR, 2023.
+
+[33] Z. Zhang, S. Al-Abri, and F. Zhang. Opinion dynamics on the sphere for stable
+     consensus and stable bipartite dissensus. IFAC-PapersOnLine, 55(13):288–293, 2022.
+
+[34] Z. Zhang, Y. Li, S. Al-Abri, and F. Zhang. Mixed opinion dynamics on the unit
+     sphere for multi-agent systems in social networks. In 2025 American Control Con-
+     ference (ACC), pages 4824–4829. IEEE, 2025.
+
+
+
+
+                                          28
+

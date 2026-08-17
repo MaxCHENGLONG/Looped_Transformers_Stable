@@ -1,0 +1,249 @@
+% ======================================================================
+% TAC 短文片段：离散 Oja 全局收敛定理（合并版，论文版）
+% 与 arXiv:2605.25619 (Li & Altafini) 的分工见文末注释。
+% ======================================================================
+
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{bbm}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{remark}[theorem]{Remark}
+
+\begin{document}
+
+\section{Discrete-Time Multiagent Oja System}
+
+Consider $n$ tokens $x_i\in S^{d-1}$, $i=1,\dots,n$, and the
+normalized-residual discrete-time Oja iteration
+\begin{equation}
+  x_i(k+1)=\Pi_{S^{d-1}}\big(x_i(k)+\eta\, F_V m(k)\big),\qquad
+  m(k)=\frac1n\sum_{j=1}^n x_j(k),
+  \label{eq:oja}
+\end{equation}
+where $\Pi_{S^{d-1}}(z)=z/\|z\|$ and $\eta>0$ is the residual gain.
+
+\begin{lemma}[Equilibria, \cite{LiAltafini2026}]
+\label{lem:equilibria}
+Under Assumption~\ref{ass:F}, all equilibria of \eqref{eq:oja} belong to one of
+the following classes:
+(i) consensus $x_i=v_k$ for all $i$; (ii) bipartite consensus $x_i=\pm v_k$;
+(iii) polygonal equilibria $\{x_i\in S^{d-1}: F_V\sum_j x_j=0\}$.
+\end{lemma}
+
+\begin{lemma}[Jacobian spectrum at consensus, \cite{LiAltafini2026}]
+\label{lem:spectrum}
+Under Assumption~\ref{ass:F}, at a consensus equilibrium $x_i=v_k$, the
+intrinsic tangent Jacobian of \eqref{eq:oja} has eigenvalues
+\begin{equation}
+  \frac{1+\eta\lambda_h}{|1+\eta\lambda_k|},\quad h\neq k,\qquad\text{and}\qquad
+  \frac{1}{|1+\eta\lambda_k|}\quad\text{with multiplicity } nd-d-n+1.
+\end{equation}
+Consequently, for $0<\eta<1/(2\max\{\lambda_1,|\lambda_d|\})$:
+(i) $x_i=v_1$ is locally exponentially stable for all $\eta>0$ if
+$\lambda_d\ge-\lambda_1$, and for
+$\eta<2/|\lambda_1+\lambda_d|$ if $-\lambda_d>\lambda_1$;
+(ii) every consensus $x_i=v_k$, $k\ge2$, is unstable;
+(iii) all bipartite consensus equilibria and all polygonal equilibria are
+unstable.
+\end{lemma}
+
+\begin{theorem}[Global convergence of the discrete Oja iteration]
+\label{thm:global}
+Let Assumption~\ref{ass:F} hold and let
+\begin{equation}
+  0<\eta<\eta_{\max}:=
+  \frac{5}{72\,\|F_V\|}.
+  \label{eq:etamax}
+\end{equation}
+Then:
+\begin{enumerate}
+\item[(i)] the function
+\begin{equation}
+  W(x)=-\frac{1}{2n^2}\Big(\sum_{j=1}^n x_j\Big)^{\!\top}
+  F_V\Big(\sum_{j=1}^n x_j\Big)
+\end{equation}
+is nonincreasing along \eqref{eq:oja}, and every trajectory converges to the
+set of equilibria of Lemma~\ref{lem:equilibria};
+\item[(ii)] the principal consensus $x_i=v_1$ (and its antipodal $x_i=-v_1$)
+is locally exponentially stable, while all other equilibria are unstable;
+\item[(iii)] consequently, for almost every initial condition
+$(x_1(0),\dots,x_n(0))\in(S^{d-1})^n$, all tokens converge to $v_1$ or to
+$-v_1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We prove the three statements separately.
+
+\paragraph{(i) Lyapunov monotonicity and convergence to the equilibrium set.}
+Let $m^+=m+\delta$ and $y=F_V m$. Since
+$Q(m)=m^\top F_V m$ is quadratic,
+\begin{equation}
+  Q(m^+)-Q(m)=2y^\top\delta+\delta^\top F_V\delta.
+  \label{eq:quadratic}
+\end{equation}
+Thus, with $W=-\frac12 Q$,
+\begin{equation}
+  W(x^+)-W(x)=-y^\top\delta-\frac12\delta^\top F_V\delta.
+  \label{eq:DeltaW}
+\end{equation}
+
+For each $i$, set
+\begin{equation}
+  r_i=x_i^\top y,\qquad
+  g_i=(I-x_ix_i^\top)y=y-r_ix_i,\qquad
+  D(x)=\sum_{i=1}^n\|g_i\|^2.
+  \label{eq:defs}
+\end{equation}
+Because $\|m\|\le1$, we have $\|y\|\le\|F_V\|$, $|r_i|\le\|F_V\|$, and
+$\|g_i\|\le\|F_V\|$. Since $\eta<\frac{5}{72\|F_V\|}<\frac{1}{2\|F_V\|}$,
+the scalar
+$s_i:=1+\eta r_i$
+satisfies
+\begin{equation}
+  s_i\ge 1-\eta\|F_V\|>\frac12>0.
+\end{equation}
+Define $u_i=\eta\|g_i\|/s_i$ and $\theta_i=\arctan u_i$. Then
+$u_i\le 2\eta\|F_V\|<1$ and $\theta_i\le\pi/4$. Moreover, substituting
+$y=r_ix_i+g_i$ into \eqref{eq:oja} gives
+\begin{equation}
+  x_i^+=\cos\theta_i\,x_i+\sin\theta_i\,\hat g_i,
+  \qquad \hat g_i=g_i/\|g_i\|.
+  \label{eq:geodesic}
+\end{equation}
+Consequently,
+\begin{equation}
+  v_i:=x_i^+-x_i
+  =(\cos\theta_i-1)x_i+\sin\theta_i\,\hat g_i.
+  \label{eq:vi}
+\end{equation}
+
+\emph{Lower bound on $y^\top\delta$.}
+From \eqref{eq:vi},
+\begin{equation}
+  y^\top v_i=(\cos\theta_i-1)r_i+\sin\theta_i\,\|g_i\|.
+  \label{eq:yvi}
+\end{equation}
+For $\theta\in[0,\pi/4]$,
+\[
+  \cos\theta-1\ge-\frac{\theta^2}{2},\qquad
+  \sin\theta\ge\frac56\theta.
+\]
+Hence
+\[
+  (\cos\theta_i-1)r_i
+  \ge-\frac{\theta_i^2}{2}|r_i|
+  \ge-\frac{\theta_i^2}{2}\|F_V\|.
+\]
+Since $s_i\ge1/2$,
+\[
+  \theta_i^2\le u_i^2=\frac{\eta^2\|g_i\|^2}{s_i^2}\le4\eta^2\|g_i\|^2,
+\]
+and therefore
+\begin{equation}
+  (\cos\theta_i-1)r_i
+  \ge -2\eta^2\|F_V\|\,\|g_i\|^2.
+  \label{eq:cosbound}
+\end{equation}
+On the other hand, using $\arctan u\ge u/2$ for $0\le u\le1$ and
+$s_i\le1+\eta\|F_V\|\le3/2$,
+\[
+  \sin\theta_i\,\|g_i\|
+  \ge\frac56\theta_i\|g_i\|
+  \ge\frac{5\eta}{12s_i}\|g_i\|^2
+  \ge\frac{5\eta}{18}\|g_i\|^2.
+  \label{eq:sinbound}
+\]
+Combining \eqref{eq:yvi}--\eqref{eq:sinbound},
+\[
+  y^\top v_i\ge
+  \Big(\frac{5\eta}{18}-2\eta^2\|F_V\|\Big)\|g_i\|^2.
+\]
+Averaging over $i$ yields
+\begin{equation}
+  y^\top\delta
+  =\frac1n\sum_i y^\top v_i
+  \ge \frac{\eta}{n}\Big(\frac{5}{18}-2\eta\|F_V\|\Big)D(x).
+  \label{eq:lower}
+\end{equation}
+
+\emph{Upper bound on $\delta^\top F_V\delta$.}
+From \eqref{eq:vi},
+\[
+  \|v_i\|^2=2(1-\cos\theta_i)\le\theta_i^2\le u_i^2\le4\eta^2\|g_i\|^2.
+\]
+By Cauchy--Schwarz,
+\[
+  \|\delta\|^2
+  =\Big\|\frac1n\sum_i v_i\Big\|^2
+  \le\frac1n\sum_i\|v_i\|^2
+  \le\frac{4\eta^2}{n}D(x).
+\]
+Therefore
+\begin{equation}
+  \delta^\top F_V\delta
+  \le\|F_V\|\,\|\delta\|^2
+  \le\frac{4\eta^2\|F_V\|}{n}D(x).
+  \label{eq:upper}
+\end{equation}
+
+Inserting \eqref{eq:lower} and \eqref{eq:upper} into \eqref{eq:DeltaW},
+\begin{align}
+  W(x^+)-W(x)
+  &\le-\frac{\eta}{n}\Big(\frac{5}{18}-2\eta\|F_V\|\Big)D(x)
+  +\frac{2\eta^2\|F_V\|}{n}D(x)\notag\\
+  &=-\frac{\eta}{n}\Big(\frac{5}{18}-4\eta\|F_V\|\Big)D(x).
+  \label{eq:descent}
+\end{align}
+Under $\eta<\frac{5}{72\|F_V\|}$, the bracket is strictly positive; hence
+$W(x^+)\le W(x)$, with strict decrease unless $D(x)=0$.
+
+Since $(S^{d-1})^n$ is compact, $W$ is bounded below and $W(x(k))$ converges.
+Summing \eqref{eq:descent} over $k$ yields
+\[
+  \sum_{k=0}^{\infty}D(x(k))<\infty,
+\]
+hence $D(x(k))\to0$. For any limit point $x^*$ of the trajectory, continuity
+gives $D(x^*)=0$, i.e.,
+\[
+  (I-x_i^*x_i^{*\top})F_V m^*=0,\quad i=1,\dots,n.
+\]
+Thus $F_V m^*$ is collinear with each $x_i^*$ (or zero), and Lemma
+\ref{lem:equilibria} implies that $x^*$ is an equilibrium.
+
+\paragraph{(ii) Local stability of equilibria.}
+Condition \eqref{eq:etamax} implies $\eta<1/(2\max\{\lambda_1,|\lambda_d|\})$
+and, when $-\lambda_d>\lambda_1$,
+$\eta<2/|\lambda_1+\lambda_d|$; indeed the latter follows from
+$5/(72\|F_V\|)<2/|\lambda_1+\lambda_d|$ whenever $-\lambda_d>\lambda_1$.
+Hence, by Lemma~\ref{lem:spectrum}, the only locally exponentially stable
+equilibrium is the principal consensus $x_i=v_1$ (up to the antipodal sign);
+all other consensus points, all bipartite consensus points, and all polygonal
+equilibria are unstable.
+
+\paragraph{(iii) Almost global convergence.}
+Part (i) guarantees that every trajectory approaches the set of equilibria.
+Part (ii) shows that exactly two of these equilibria ($\pm v_1$) are locally
+exponentially stable, while all others are unstable with stable manifolds of
+codimension at least one, hence of measure zero in $(S^{d-1})^n$. Therefore
+for Lebesgue-almost every initial condition the trajectory converges to
+$v_1$ or to $-v_1$.
+\end{proof}
+
+\begin{remark}[Relation to \cite{LiAltafini2026}]
+\label{rem:relation}
+The discrete Oja model \eqref{eq:oja}, its equilibrium classification, and
+its local stability analysis are developed in our companion paper
+\cite{LiAltafini2026}. The new ingredients of the present paper are:
+(i) the looped-transformer recurrence
+$z_{k+1}=R(z_k,e)$ and its contraction/ISS analysis;
+(ii) the cyclic-fixed-point stability criterion;
+(iii) the attention-pattern output-stability bound; and
+(iv) the rigorous Lyapunov proof above, which removes the second-order
+truncation used in \cite{LiAltafini2026} and gives the explicit (conservative
+but fully strict) step-size bound $\eta<\frac{5}{72\|F_V\|}$.
+\end{remark}
+
+\end{document}
